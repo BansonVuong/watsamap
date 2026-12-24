@@ -1,0 +1,16 @@
+# Floor plans are private: never commit them.
+output/
+
+# Everything from before the clean start.
+old/
+*.pdf
+
+.DS_Store
+__pycache__/
+*.pyc
+.venv
+.env
+.env.*
+*.pem
+*.key
+.claude/settings.local.json
