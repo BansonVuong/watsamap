@@ -11,7 +11,7 @@ Run: .venv/bin/python floorplans/scale.py
 import json
 import re
 from concurrent.futures import ProcessPoolExecutor
-from ctypes import byref, c_float, c_int
+from ctypes import byref, c_int
 from pathlib import Path
 from typing import NamedTuple
 
@@ -19,6 +19,8 @@ import pypdfium2 as pdfium
 import pypdfium2.raw as pdfium_c
 import pytesseract
 from PIL import Image
+
+from shapes import corners
 
 ROOT = Path(__file__).resolve().parents[1]
 PDFS = ROOT / "output/waterloo-floor-plans/pdfs"
@@ -45,22 +47,6 @@ def sheet_paths() -> list[Path]:
 
 def near(a, b) -> bool:
     return abs(a-b) <= TOUCH
-
-
-def corners(shape, page) -> list[tuple[float, float]]:
-    """The shape's points, measured from the top left of the page as displayed."""
-    matrix, points = shape.get_matrix(), []
-    px, py = c_float(), c_float()
-    for i in range(pdfium_c.FPDFPath_CountSegments(shape)):
-        segment = pdfium_c.FPDFPath_GetPathSegment(shape, i)
-        pdfium_c.FPDFPathSegment_GetPoint(segment, byref(px), byref(py))
-        x, y = matrix.on_point(px.value, py.value)
-        left, bottom, right, top = page.get_mediabox()
-        x, y, width, height = x-left, top-y, right-left, top-bottom
-        for _ in range(page.get_rotation()//90):  # quarter turns clockwise
-            x, y, width, height = height-y, x, height, width
-        points.append((x, y))
-    return points
 
 
 def is_filled(shape) -> bool:
