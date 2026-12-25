@@ -1,3 +1,5 @@
 pypdfium2
 pytesseract
 pillow
+numpy
+opencv-python-headless
