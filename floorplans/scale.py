@@ -91,25 +91,39 @@ def find_bars(blocks) -> list[list[Box]]:
         run = [first]
         while True:
             # After two blocks, the next must return to the row before last.
-            nexts = [b for b in blocks if follows(run[-1], b)
-                     and (len(run) < 2 or near(b.top, run[-2].top))]
-            if not nexts:
+            after = next((b for b in blocks if follows(run[-1], b)
+                          and (len(run) < 2 or near(b.top, run[-2].top))), None)
+            if after is None:
                 break
-            run.append(nexts[0])
+            run.append(after)
         if len(run) >= MIN_BLOCKS:
             bars.append(run)
             used.update(run)
     return bars
 
 
-def bar_picture(page, bar, sideways) -> Image.Image:
-    """The bar and its labels, upright. The bar is two blocks tall, with two
-    more blocks of space above it for the numbers and two below for the ratio."""
+def sheet_bar(page) -> tuple[list[Box] | None, bool]:
+    """The sheet's scale bar, if it has one, and whether it is sideways."""
+    blocks = solid_blocks(page)
+    bars = find_bars(blocks)
+    if bars:
+        return bars[0], False
+    bars = find_bars(sorted(turned(b) for b in blocks))
+    return (bars[0], True) if bars else (None, False)
+
+
+def bar_area(bar, sideways) -> Box:
+    """The box around the bar and its labels. The bar is two blocks tall, with
+    two more blocks of space above it for the numbers and two below for the ratio."""
     block = bar[0].bottom-bar[0].top
     area = Box(bar[0].left-1.5*block, min(b.top for b in bar)-2*block,
                bar[-1].right+1.5*block, max(b.bottom for b in bar)+2*block)
-    if sideways:
-        area = turned(area)
+    return turned(area) if sideways else area
+
+
+def bar_picture(page, bar, sideways) -> Image.Image:
+    """The bar and its labels, upright."""
+    area = bar_area(bar, sideways)
     width, height = page.get_size()
     # How much to leave off the left, bottom, right and top of the page.
     cut = [max(0, v) for v in (area.left, height-area.bottom, width-area.right, area.top)]
@@ -147,13 +161,9 @@ def read_sheet(path) -> tuple[str, float | None]:
     """The sheet's name and its scale in metres per point, if it has a bar."""
     pdf = pdfium.PdfDocument(path)
     page = pdf[0]
-    blocks = solid_blocks(page)
-    bars, sideways = find_bars(blocks), False
-    if not bars:
-        bars, sideways = find_bars(sorted(turned(b) for b in blocks)), True
-    if not bars:
+    bar, sideways = sheet_bar(page)
+    if not bar:
         return path.stem, None
-    bar = bars[0]
     metres = bar_metres(read_numbers(bar_picture(page, bar, sideways)))
     return path.stem, metres and metres/(bar[-1].right-bar[0].left)
 
