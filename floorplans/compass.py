@@ -74,7 +74,7 @@ def find_compasses(lines: list[Line]) -> list[Compass]:
             continue
         for tail, tip in ((a, b), (b, a)):
             sides = [place(end, tail, tip) for _, end in near(*tip, TOUCH)]
-            if not any(close(along, SIDE_ALONG) and abs(abs(across)-SIDE_ACROSS) < 0.015
+            if not any(close(along, SIDE_ALONG) and close(abs(across), SIDE_ACROSS)
                        for along, across in sides):
                 continue
             bars = [(place(start, tail, tip), place(end, tail, tip))
